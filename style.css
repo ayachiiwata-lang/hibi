@@ -307,7 +307,17 @@ body.typing .tabs { transform: translateY(calc(100% + 40px)); pointer-events: no
 .plain-area { width: 100%; border: 0; background: none; outline: none; resize: none; padding: 2px 0; font-size: 16px; line-height: 1.75; min-height: 84px; overflow: hidden; }
 .plain-area::placeholder { color: var(--sub); opacity: .55; }
 
-.today-foot { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 0; }
+.today-foot { display: flex; align-items: center; justify-content: flex-end; margin: 4px 2px 0; }
+/* 気持ちの見出しの横に置く「留める」ボタン。文字を選ぶと色が付く */
+.keep-btn {
+  align-self: center; display: inline-flex; align-items: center; gap: 4px;
+  border: 0; border-radius: 999px; padding: 6px 11px; margin: -6px -6px -6px 0;
+  background: none; color: var(--accent-ink); font-weight: 700; font-size: 12.5px; white-space: nowrap;
+  transition: background .18s, transform .15s var(--ease);
+}
+.keep-btn svg { width: 14px; height: 14px; }
+.keep-btn:active { transform: scale(.94); }
+.keep-btn.on { background: var(--accent-soft); }
 .save-state { font-size: 12.5px; color: var(--sub); display: inline-flex; align-items: center; gap: 4px; min-height: 20px; }
 .save-state svg { width: 14px; height: 14px; stroke-width: 2.4; color: var(--good); }
 .saving { width: 6px; height: 6px; border-radius: 50%; background: var(--sub); animation: blink 1s infinite; }

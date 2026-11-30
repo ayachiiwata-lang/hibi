@@ -521,12 +521,11 @@ function renderToday() {
       </section>
 
       <section class="card">
-        <div class="card-label">気持ち</div>
+        <div class="card-label">気持ち<button class="keep-btn" data-act="keep">${I.bookmark}<span>留める</span></button></div>
         <textarea class="plain-area" id="feelings" rows="3" placeholder="どう感じた？">${esc(e.feelings)}</textarea>
       </section>
 
       <div class="today-foot">
-        <button class="soft-btn" data-act="keep">${I.bookmark}<span>この日から留める</span></button>
         <span class="save-state" id="saveState">${existing ? `${I.check}保存済み` : ''}</span>
       </div>
     </div>
@@ -546,6 +545,26 @@ function renderToday() {
   };
   list.querySelectorAll('textarea').forEach(autosize);
   autosize(feelings);
+
+  // 気持ち欄で文字を選んでいれば、その部分だけを留める。
+  // 入力欄から指が離れたときは、最後に選んだ範囲をそのまま覚えておく
+  let feelSel = null;
+  const keepBtn = view.querySelector('.keep-btn');
+  const syncKeep = () => {
+    if (!feelings.isConnected || document.activeElement !== feelings) return;
+    const [a, b] = [feelings.selectionStart, feelings.selectionEnd];
+    feelSel = a !== b ? [a, b] : null;
+    keepBtn.classList.toggle('on', !!feelSel);
+    keepBtn.querySelector('span').textContent = feelSel ? '選んだ部分を留める' : '留める';
+  };
+  // 留めたあとはボタンを元に戻す
+  const clearKeepSel = () => {
+    feelSel = null;
+    keepBtn.classList.remove('on');
+    keepBtn.querySelector('span').textContent = '留める';
+  };
+  renderToday.syncKeep = syncKeep;
+  ['select', 'keyup', 'mouseup', 'touchend'].forEach((ev) => feelings.addEventListener(ev, syncKeep));
 
   const setSaved = (kind) => {
     const s = $('#saveState');
@@ -707,7 +726,10 @@ function renderToday() {
     else if (act === 'back') back();
     else if (act === 'keep') {
       flushDay();
-      editHighlight(null, date);
+      const t = feelings.value;
+      const picked = (feelSel ? t.slice(feelSel[0], feelSel[1]) : t).trim();
+      clearKeepSel();
+      editHighlight(null, date, picked);
     } else if (act === 'backup') exportData();
     else if (act === 'snooze') {
       meta.snoozeUntil = addDays(ymd(), 3);
@@ -1050,8 +1072,8 @@ function hlCard(h, q) {
     </div>
   </article>`;
 }
-function editHighlight(id, sourceDate = '') {
-  const h = id ? db.highlights.find((x) => x.id === id) : { kind: 'idea', text: '', sourceDate };
+function editHighlight(id, sourceDate = '', presetText = '') {
+  const h = id ? db.highlights.find((x) => x.id === id) : { kind: 'idea', text: presetText, sourceDate };
   openSheet(`
     <h2>${id ? '留めたこと' : '留める'}</h2>
     <textarea class="field big" name="text" rows="3" placeholder="忘れたくないこと">${esc(h.text)}</textarea>
@@ -1428,6 +1450,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pagehide', () => flushDay?.());
+document.addEventListener('selectionchange', () => renderToday.syncKeep?.());
 // 画面の向きや幅が変わったら、入力欄の高さを測り直す
 window.addEventListener('resize', () => document.querySelectorAll('#view textarea, #sheetForm textarea').forEach(autosize));
 if (DEV) {
