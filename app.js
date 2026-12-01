@@ -276,46 +276,58 @@ document.addEventListener('focusin', (e) => {
   if (!e.target.closest('#sheet')) keepFieldInView(e.target);
 });
 
-/* iPhone はキーボードを出すとき、入力欄の全体を見せようとして画面を上げすぎる。
-   長く伸びた「気持ち」欄でとくに目立つ。
+/* iPhone はキーボードを出すとき、入力欄の全体を見せようとして画面を大きく動かす。
+   伸びた「気持ち」欄でとくに目立つ。
    そこで「触った行をその場に留める」ようにした。押した位置を覚えておき、
-   キーボードが落ち着いたころに同じ高さへ戻す。隠れてしまう場合だけ、その分を上げる */
+   キーボードが落ち着いたころに同じ高さへ戻す。隠れる場合だけ、その分だけ上げる。
+
+   キーボードの高さがいつ分かるかは端末まかせで、すぐには取れないことがある。
+   早すぎる判断で入力欄をキーボードの裏に送らないよう、
+   何度か確かめ直し、最後に「欄が見えるか」を必ず検査する */
 let tapAnchor = null;
 document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('#view input, #view textarea');
   tapAnchor = el ? { el, docY: e.clientY + window.scrollY, clientY: e.clientY } : null;
 }, true);
 
-let viewFixTimer;
+let viewFixTimers = [];
+let viewFixStop = null;
 function keepFieldInView(el) {
   const r = el.getBoundingClientRect();
   // 指で押したならその位置、そうでなければ欄の上端を目印にする
   const a = tapAnchor?.el === el ? tapAnchor : { docY: r.top + window.scrollY, clientY: r.top };
   tapAnchor = null;
-  clearTimeout(viewFixTimer);
-  viewFixTimer = setTimeout(() => {
+  viewFixStop?.();
+
+  const apply = () => {
     if (!el.isConnected || document.activeElement !== el) return;
     const vv = window.visualViewport;
     const bottom = vv ? vv.height + vv.offsetTop : window.innerHeight;
     const top = topBar.offsetHeight + 10;
+    if (bottom - top < 140) return; // 値が怪しいときは触らない
     const want = Math.max(top, Math.min(a.clientY, bottom - 80));
-    const y = Math.max(0, a.docY - want);
-    if (Math.abs(y - window.scrollY) > 24) window.scrollTo({ top: y, behavior: 'smooth' });
-  }, 350);
-}
-document.addEventListener('focusout', () => {
-  setTimeout(() => {
-    if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
-  }, 50);
-});
-if (window.visualViewport) {
-  const vv = window.visualViewport;
-  const onVV = () => {
-    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-    document.documentElement.style.setProperty('--kb', `${kb}px`);
+    let y = Math.max(0, a.docY - want);
+    // 安全装置：この位置だと欄そのものが見えなくなるなら、欄の上端を見出しの下に置く
+    const fieldTop = el.getBoundingClientRect().top + window.scrollY;
+    if (fieldTop - y > bottom - 60) y = Math.max(0, fieldTop - top);
+    if (Math.abs(y - window.scrollY) > 24) window.scrollTo(0, y);
   };
-  vv.addEventListener('resize', onVV);
-  vv.addEventListener('scroll', onVV);
+
+  // キーボードが出て画面の高さが変わった合図でも、時間でも確かめる
+  let settle;
+  const onResize = () => {
+    clearTimeout(settle);
+    settle = setTimeout(apply, 120);
+  };
+  window.visualViewport?.addEventListener('resize', onResize);
+  viewFixTimers = [500, 850, 1200].map((ms) => setTimeout(apply, ms));
+  viewFixStop = () => {
+    window.visualViewport?.removeEventListener('resize', onResize);
+    clearTimeout(settle);
+    viewFixTimers.forEach(clearTimeout);
+    viewFixStop = null;
+  };
+  setTimeout(() => viewFixStop?.(), 1600);
 }
 
 /* ---------- 横スワイプ ---------- */
