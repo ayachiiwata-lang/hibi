@@ -303,6 +303,14 @@ body.typing .tabs { transform: translateY(calc(100% + 40px)); pointer-events: no
 .event .del svg { width: 16px; height: 16px; }
 .event:focus-within .del { opacity: .7; pointer-events: auto; }
 @media (hover: hover) { .event:hover .del { opacity: .5; pointer-events: auto; } }
+/* 今日の画面に出す、その日の作品の一覧 */
+.day-works { list-style: none; margin: 0 -4px; padding: 0; }
+.day-works li + li { border-top: .5px solid var(--line); }
+.day-work { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; min-height: 50px; padding: 6px 2px; }
+.day-work b { display: block; font-weight: 600; font-size: 15.5px; }
+.day-work .muted { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-work:active { opacity: .55; }
+
 .add-row { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 14.5px; min-height: 46px; padding: 0 6px; }
 .add-row svg { width: 20px; height: 20px; stroke-width: 2.2; }
 .add-row:active { opacity: .5; }

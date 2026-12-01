@@ -476,6 +476,7 @@ function renderToday() {
   const d = parseYmd(date);
   const rel = relDay(date);
   const isToday = date === ymd();
+  const dayWorks = db.works.filter((x) => x.sourceDate === date);
   const rowHtml = (ev) => `<li class="event">
       <button class="star ${ev.important ? 'on' : ''}" aria-label="大事" aria-pressed="${ev.important}">${I.star}</button>
       <textarea class="ev" rows="1" placeholder="何があった？" enterkeyhint="next" autocomplete="off">${esc(ev.text)}</textarea>
@@ -510,6 +511,16 @@ function renderToday() {
       <section class="card">
         <div class="card-label">気持ち<button class="keep-btn" data-act="keep">${I.bookmark}<span>留める</span></button></div>
         <textarea class="plain-area" id="feelings" rows="3" placeholder="どう感じた？">${esc(e.feelings)}</textarea>
+      </section>
+
+      <section class="card">
+        <div class="card-label">作品<span class="hint">観た・読んだもの</span></div>
+        ${dayWorks.length ? `<ul class="day-works">${dayWorks.map((x) => `
+          <li><button class="day-work" data-work="${x.id}">
+            <span class="medal ${x.rank || 'none'}">${x.rank ? RANK[x.rank] : '–'}</span>
+            <span class="grow"><b>${esc(x.title)}</b><span class="muted">${CAT[x.category] || ''}${x.review ? ' ・ ' + esc(x.review) : ''}</span></span>
+          </button></li>`).join('')}</ul>` : ''}
+        <button class="add-row" data-act="addWork">${I.plus}<span>作品を追加</span></button>
       </section>
 
       <div class="today-foot">
@@ -717,6 +728,12 @@ function renderToday() {
       const picked = (feelSel ? t.slice(feelSel[0], feelSel[1]) : t).trim();
       clearKeepSel();
       editHighlight(null, date, picked);
+    } else if (act === 'addWork') {
+      flushDay();
+      editWork(null, date);
+    } else if (b.dataset.work) {
+      flushDay();
+      editWork(b.dataset.work);
     } else if (act === 'backup') exportData();
     else if (act === 'snooze') {
       meta.snoozeUntil = addDays(ymd(), 3);
@@ -1150,8 +1167,8 @@ function renderWorks() {
 function groupOf(w) {
   return db.works.filter((x) => x.category === w.category && (x.rank || '') === (w.rank || '')).sort((a, b) => a.sortOrder - b.sortOrder);
 }
-function editWork(id) {
-  const w = id ? db.works.find((x) => x.id === id) : { title: '', category: state.workCat, rank: '', review: '', sourceDate: '' };
+function editWork(id, presetDate = '') {
+  const w = id ? db.works.find((x) => x.id === id) : { title: '', category: state.workCat, rank: '', review: '', sourceDate: presetDate };
   openSheet(`
     <h2>${id ? '作品を編集' : '作品を追加'}</h2>
     <input class="field big" name="title" placeholder="タイトル" value="${esc(w.title)}" required autocomplete="off">
