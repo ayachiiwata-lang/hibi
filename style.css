@@ -120,6 +120,8 @@ body.searching .top { display: none; }
 @keyframes savedFade { 0% { opacity: 0; transform: scale(.5); } 12% { opacity: 1; transform: scale(1.15); } 22% { transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
 
 main { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); max-width: 640px; margin: 0 auto; }
+/* キーボードを出すとき、入力欄が上のバーに隠れたり行き過ぎたりしないように */
+#view input, #view textarea { scroll-margin-top: calc(var(--safe-t) + 58px); scroll-margin-bottom: 24px; }
 
 /* view transitions */
 main.enter { animation: fadeUp .32s var(--ease); }

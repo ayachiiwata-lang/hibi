@@ -271,8 +271,38 @@ function chipRadios() {
 
 /* ---------- キーボード表示中はタブバーを隠す ---------- */
 document.addEventListener('focusin', (e) => {
-  if (e.target.matches('input:not([type=radio]):not([type=checkbox]):not([type=date]), textarea')) document.body.classList.add('typing');
+  if (!e.target.matches('input:not([type=radio]):not([type=checkbox]):not([type=date]), textarea')) return;
+  document.body.classList.add('typing');
+  if (!e.target.closest('#sheet')) keepFieldInView(e.target);
 });
+
+/* iPhone はキーボードを出すとき、入力欄の全体を見せようとして画面を上げすぎる。
+   長く伸びた「気持ち」欄でとくに目立つ。
+   そこで「触った行をその場に留める」ようにした。押した位置を覚えておき、
+   キーボードが落ち着いたころに同じ高さへ戻す。隠れてしまう場合だけ、その分を上げる */
+let tapAnchor = null;
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('#view input, #view textarea');
+  tapAnchor = el ? { el, docY: e.clientY + window.scrollY, clientY: e.clientY } : null;
+}, true);
+
+let viewFixTimer;
+function keepFieldInView(el) {
+  const r = el.getBoundingClientRect();
+  // 指で押したならその位置、そうでなければ欄の上端を目印にする
+  const a = tapAnchor?.el === el ? tapAnchor : { docY: r.top + window.scrollY, clientY: r.top };
+  tapAnchor = null;
+  clearTimeout(viewFixTimer);
+  viewFixTimer = setTimeout(() => {
+    if (!el.isConnected || document.activeElement !== el) return;
+    const vv = window.visualViewport;
+    const bottom = vv ? vv.height + vv.offsetTop : window.innerHeight;
+    const top = topBar.offsetHeight + 10;
+    const want = Math.max(top, Math.min(a.clientY, bottom - 80));
+    const y = Math.max(0, a.docY - want);
+    if (Math.abs(y - window.scrollY) > 24) window.scrollTo({ top: y, behavior: 'smooth' });
+  }, 350);
+}
 document.addEventListener('focusout', () => {
   setTimeout(() => {
     if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
