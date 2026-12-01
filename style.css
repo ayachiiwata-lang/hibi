@@ -306,7 +306,10 @@ body.typing .tabs { transform: translateY(calc(100% + 40px)); pointer-events: no
 .add-row { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 14.5px; min-height: 46px; padding: 0 6px; }
 .add-row svg { width: 20px; height: 20px; stroke-width: 2.2; }
 .add-row:active { opacity: .5; }
-.plain-area { width: 100%; border: 0; background: none; outline: none; resize: none; padding: 2px 0; font-size: 16px; line-height: 1.75; min-height: 84px; overflow: hidden; }
+/* 高さに上限を付ける。際限なく伸びると、キーボードを出すときに
+   iPhone が「欄の全体を見せよう」として画面を大きく動かしてしまう。
+   上限を超えた分は、この欄の中だけでスクロールする */
+.plain-area { width: 100%; border: 0; background: none; outline: none; resize: none; padding: 2px 0; font-size: 16px; line-height: 1.75; min-height: 84px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
 .plain-area::placeholder { color: var(--sub); opacity: .55; }
 
 .today-foot { display: flex; align-items: center; justify-content: flex-end; margin: 4px 2px 0; }
