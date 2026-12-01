@@ -269,11 +269,30 @@ function chipRadios() {
   }));
 }
 
-/* ---------- キーボード表示中はタブバーを隠す ---------- */
+/* ---------- キーボード表示中はタブバーを隠す ----------
+   iPhone はキーボードを閉じても入力欄が選ばれたままのことがあるので、
+   「選ばれているか」ではなく「キーボードが実際に出ているか」で判断する。
+   高さを測れない環境では、これまでどおり選択の有無で判断する */
+const FIELD = 'input:not([type=radio]):not([type=checkbox]):not([type=date]), textarea';
+function syncTyping() {
+  const vv = window.visualViewport;
+  const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+  document.documentElement.style.setProperty('--kb', `${kb}px`);
+  const focused = !!document.activeElement?.matches(FIELD);
+  // 出ているあいだは少し緩く見て、スクロール中のちらつきを防ぐ
+  const now = document.body.classList.contains('typing');
+  document.body.classList.toggle('typing', vv ? (now ? kb > 60 : kb > 120) : focused);
+}
 document.addEventListener('focusin', (e) => {
-  if (!e.target.matches('input:not([type=radio]):not([type=checkbox]):not([type=date]), textarea')) return;
-  document.body.classList.add('typing');
+  // キーボードが出るのを待たずに、すぐ隠して画面を広くする
+  if (e.target.matches(FIELD)) document.body.classList.add('typing');
 });
+document.addEventListener('focusout', () => setTimeout(syncTyping, 60));
+window.visualViewport?.addEventListener('resize', syncTyping);
+window.visualViewport?.addEventListener('scroll', syncTyping);
+// 念のため、画面に戻ってきたときにも確かめる
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTyping(); });
+window.addEventListener('pageshow', syncTyping);
 
 /* ---------- 横スワイプ ---------- */
 function onSwipe(el, cb, ignore = '') {
